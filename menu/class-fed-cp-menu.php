@@ -59,7 +59,7 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 
 			if ( isset( $post['ID'] ) && ! empty( $post['ID'] ) ) {
 				$user_post = get_post( (int) $post['ID'] );
-				if ( (int) get_current_user_id() === (int) $user_post->post_author || fed_is_admin() ) {
+				if ( (int) get_current_user_id() === (int) $user_post->post_author || fed_is_admin() || current_user_can( 'edit_others_posts' ) ) {
 					$default['ID']          = (int) $user_post->ID;
 					$default['post_author'] = (int) $user_post->post_author;
 				} else {
@@ -796,6 +796,28 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 								continue;
 							}
 
+							if ( 'view_others_posts' === $tab_index ) {
+								$current_view_perms = isset( $options['permissions']['view_others_posts'] )
+									? array_keys( $options['permissions']['view_others_posts'] )
+									: array( 'administrator', 'editor' );
+								?>
+								<div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 sm:p-6 space-y-4">
+									<?php
+									fed_render_user_roles_selector(
+										array(
+											'name_prefix' => 'view_others_posts',
+											'selected'    => $current_view_perms,
+											'all_roles'   => fed_get_user_roles(),
+											'title'       => $tab['name'],
+											'description' => __( 'Select user roles permitted to view posts written by other authors in the frontend dashboard list for this post type (e.g., Editors, Reviewers).', 'frontend-dashboard-custom-post' ),
+										)
+									);
+									?>
+								</div>
+								<?php
+								continue;
+							}
+
 							if ( 'taxonomies' === $tab_index ) {
 								$taxonomies = get_object_taxonomies( $index, 'object' );
 								$core_tax   = array( 'category', 'post_tag' );
@@ -930,6 +952,20 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 				}
 				$fed_admin_settings_custom_post = get_option( 'fed_cp_admin_settings' );
 
+				$sanitized_post_perms = array();
+				if ( isset( $request['post_permission'] ) && is_array( $request['post_permission'] ) ) {
+					foreach ( $request['post_permission'] as $role => $val ) {
+						$sanitized_post_perms[ sanitize_key( $role ) ] = sanitize_text_field( $val );
+					}
+				}
+
+				$sanitized_view_others = array();
+				if ( isset( $request['view_others_posts'] ) && is_array( $request['view_others_posts'] ) ) {
+					foreach ( $request['view_others_posts'] as $role => $val ) {
+						$sanitized_view_others[ sanitize_key( $role ) ] = sanitize_text_field( $val );
+					}
+				}
+
 				$fed_admin_settings_custom_post[ $post_type ] = array(
 					'settings'    => array(
 						'fed_post_status'      => isset( $request['fed_post_status'] ) ? sanitize_text_field( $request['fed_post_status'] ) : 'publish',
@@ -939,7 +975,10 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 						'disable_post_delete'  => isset( $request['disable_post_delete'] ) ? sanitize_text_field( $request['disable_post_delete'] ) : 'no',
 						'disable_post_view'    => isset( $request['disable_post_view'] ) ? sanitize_text_field( $request['disable_post_view'] ) : 'no',
 					),
-					'permissions' => array( 'post_permission' => isset( $request['post_permission'] ) ? $request['post_permission'] : array() ),
+					'permissions' => array(
+						'post_permission'   => $sanitized_post_perms,
+						'view_others_posts' => $sanitized_view_others,
+					),
 					'menu'        => array(
 						'rename_post'    => isset( $request['rename_post'] ) ? sanitize_text_field( $request['rename_post'] ) : 'Post',
 						'post_position'  => isset( $request['post_position'] ) ? sanitize_text_field( $request['post_position'] ) : 2,
@@ -1135,6 +1174,10 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 					'name'  => 'Allow User Roles to Add/Edit/Delete ' . $menu_title,
 					'input' => $post_permission,
 				),
+				'view_others_posts'  => array(
+					'name'  => 'Allow User Roles to View Other Authors\' ' . $menu_title,
+					'input' => array(),
+				),
 				'taxonomies'         => array(
 					'name'  => 'Taxonomies [Category/Tag]',
 					'input' => fed_cp_checkbox_taxonomies_with_users( $request, $index ),
@@ -1218,7 +1261,7 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 
 			$post = get_post( (int) $post_payload['post_id'] );
 
-			if ( ( get_current_user_id() == $post->post_author || fed_is_admin() ) && fed_cp_is_user_can_delete_post( $post->post_type ) ) {
+			if ( ( get_current_user_id() == $post->post_author || fed_is_admin() || current_user_can( 'delete_others_posts' ) ) && fed_cp_is_user_can_delete_post( $post->post_type ) ) {
 				// All post will be soft delete from version 1.5.3.
 				$status = wp_update_post(
 					array(
@@ -1554,7 +1597,12 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 												</a>
 											<?php } ?>
 
-											<?php if ( fed_cp_is_user_can_edit_post( $post_type ) ) { ?>
+											<?php
+											$can_edit_this_post   = ( (int) $single_post->post_author === (int) get_current_user_id() ) || current_user_can( 'edit_others_posts' ) || fed_is_admin();
+											$can_delete_this_post = ( (int) $single_post->post_author === (int) get_current_user_id() ) || current_user_can( 'delete_others_posts' ) || fed_is_admin();
+											?>
+
+											<?php if ( $can_edit_this_post && fed_cp_is_user_can_edit_post( $post_type ) ) { ?>
 												<a class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors inline-flex items-center justify-center no-underline cursor-pointer"
 													title="<?php esc_attr_e( 'Edit', 'frontend-dashboard-custom-post' ); ?>"
 													href="<?php echo esc_url( add_query_arg( array( 'post_id' => (int) $single_post->ID, 'fed_post_type' => $post_type ) ) ); ?>">
@@ -1562,7 +1610,7 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 												</a>
 											<?php } ?>
 
-											<?php if ( fed_cp_is_user_can_delete_post( $post_type ) ) { ?>
+											<?php if ( $can_delete_this_post && fed_cp_is_user_can_delete_post( $post_type ) ) { ?>
 												<form method="post"
 													class="inline-block fed_dashboard_delete_post_by_id m-0"
 													action="<?php echo esc_url( admin_url( 'admin-ajax.php?action=fed_dashboard_delete_post_by_id' ) ); ?>">
@@ -1700,7 +1748,7 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 			if (
 				null !== $post &&
 				(
-					( fed_cp_is_user_can_edit_post( $post->post_type ) && (int) $post->post_author === (int) $user->ID ) ||
+					( fed_cp_is_user_can_edit_post( $post->post_type ) && ( (int) $post->post_author === (int) $user->ID || current_user_can( 'edit_others_posts' ) ) ) ||
 					fed_is_admin()
 				)
 			) {

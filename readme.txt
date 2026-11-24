@@ -5,7 +5,7 @@ Donate link: https://www.paypal.com/paypalme2/buffercode
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 3.0.6
+Stable tag: 3.0.7
 Requires Plugins: frontend-dashboard
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -38,6 +38,12 @@ Add, manage, and customize custom post types and custom taxonomies directly insi
 For more documentation and FAQs, visit [https://faq.frontenddashboard.com/addons-free/custom-post/overview/](https://faq.frontenddashboard.com/addons-free/custom-post/overview/).
 
 == Changelog ==
+
+= 3.0.7 =
+* Feature: Multi-Author Editorial Oversight & Post Permissions: Added configurable role permissions under Dashboard Settings -> Post/Custom Post -> "Allow User Roles to View Other Authors' [Post Type]" allowing administrators to grant Editors, Reviewers, or custom roles visibility over peer articles on the frontend.
+* Feature: Editorial Conflict & Duplicate Submission Avoidance: Editorial teams can monitor pipeline drafts, pending reviews, and scheduled articles submitted across all authors directly from the frontend dashboard.
+* Security: Object-Level Authorization & IDOR Defense: Enforced capability and ownership checks (`edit_others_posts`, `delete_others_posts`) across frontend post save, edit, and deletion handlers.
+* Enhancement: Action Button Contextual Visibility: Frontend post management tables dynamically adapt edit and delete action buttons based on object ownership and user capabilities.
 
 = 3.0.6 =
 * Feature: Featured Post Indicator: Added prominent visual "Featured" badge indicator in frontend post lists for posts highlighted as featured.
@@ -76,6 +82,9 @@ More Changelogs:
 https://faq.frontenddashboard.com/changelog/custom-post/
 
 == Upgrade Notice ==
+
+= 3.0.7 =
+Adds role-based visibility control ("Allow User Roles to View Other Authors' [Post Type]") for multi-author editorial teams, IDOR security protections, and contextual action buttons.
 
 = 3.0.5 =
 Adds `fed_dashboard_post_form_before_submit` action hook for monetization and add-on extensions. Fully compatible with Frontend Dashboard Core v3.0.17 and Frontend Dashboard Pay Per Post v3.0.0.
