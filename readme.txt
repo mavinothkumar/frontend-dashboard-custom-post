@@ -39,6 +39,11 @@ For more documentation and FAQs, visit [https://faq.frontenddashboard.com/addons
 
 == Changelog ==
 
+= 3.0.8 =
+* Feature: Post Form Placement Rendering: Updated frontend Add Post and Edit Post forms to render custom post fields in their configured placement slots: Above Content (between Title and Content), Below Content, and Sidebar Fields (right-hand sidebar).
+* Feature: Taxonomy-Bound Field Sync: Integrated automatic term loading and `wp_set_object_terms()` synchronization on frontend post submission for Select, Radio, and Checkbox fields bound to WordPress taxonomies.
+* Compatibility: Full compatibility with Frontend Dashboard Core v3.9.0.
+
 = 3.0.7 =
 * Feature: Multi-Author Editorial Oversight & Post Permissions: Added configurable role permissions under Dashboard Settings -> Post/Custom Post -> "Allow User Roles to View Other Authors' [Post Type]" allowing administrators to grant Editors, Reviewers, or custom roles visibility over peer articles on the frontend.
 * Feature: Editorial Conflict & Duplicate Submission Avoidance: Editorial teams can monitor pipeline drafts, pending reviews, and scheduled articles submitted across all authors directly from the frontend dashboard.

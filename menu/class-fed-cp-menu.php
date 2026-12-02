@@ -156,6 +156,10 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 					wp_send_json_error( $post_id->get_error_messages() );
 				}
 
+				if ( function_exists( 'fed_sync_post_taxonomy_binding_fields' ) ) {
+					fed_sync_post_taxonomy_binding_fields( $post_id, $default['post_type'], $post, $extras );
+				}
+
 				if ( isset( $post['tax_input'] ) && is_array( $post['tax_input'] ) ) {
 					foreach ( $post['tax_input'] as $taxonomy => $terms ) {
 						if ( ! taxonomy_exists( $taxonomy ) ) {
@@ -1367,6 +1371,28 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 							?>
 						</div>
 
+						<?php
+						$above_content_fields = array();
+						$below_content_fields = array();
+						$sidebar_fields       = array();
+						foreach ( $post_table as $item ) {
+							if ( $post_type !== $item['post_type'] ) {
+								continue;
+							}
+							$placement = function_exists( 'fed_get_post_field_placement' ) ? fed_get_post_field_placement( $item ) : 'below_content';
+							if ( 'above_content' === $placement ) {
+								$above_content_fields[] = $item;
+							} elseif ( 'sidebar' === $placement ) {
+								$sidebar_fields[] = $item;
+							} else {
+								$below_content_fields[] = $item;
+							}
+						}
+						?>
+
+						<!-- Above Content Extra Fields -->
+						<?php $this->fed_render_cp_placed_fields_card( $above_content_fields, __( 'Additional Fields', 'frontend-dashboard-custom-post' ), 'fas fa-sliders-h' ); ?>
+
 						<!-- Content Editor Card -->
 						<?php
 						if ( ! isset( $post_settings['dashboard']['post_content'] ) && post_type_supports( $post_type, 'editor' ) ) {
@@ -1383,39 +1409,8 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 						}
 						?>
 
-						<!-- Extra Fields Card -->
-						<?php
-						$custom_fields = array();
-						foreach ( $post_table as $item ) {
-							if ( $post_type === $item['post_type'] ) {
-								$custom_fields[] = $item;
-							}
-						}
-						if ( ! empty( $custom_fields ) ) {
-							?>
-							<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
-								<h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-									<i class="fas fa-sliders-h text-indigo-500"></i>
-									<span><?php esc_html_e( 'Additional Fields', 'frontend-dashboard-custom-post' ); ?></span>
-								</h4>
-								<div class="space-y-4">
-									<?php
-									foreach ( $custom_fields as $item ) {
-										?>
-										<div class="space-y-1.5">
-											<label class="block text-xs font-semibold text-slate-700">
-												<?php echo esc_html( $item['label_name'] ); ?>
-											</label>
-											<?php echo fed_get_input_details( $item ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-										</div>
-										<?php
-									}
-									?>
-								</div>
-							</div>
-							<?php
-						}
-						?>
+						<!-- Below Content Extra Fields -->
+						<?php $this->fed_render_cp_placed_fields_card( $below_content_fields, __( 'Additional Fields', 'frontend-dashboard-custom-post' ), 'fas fa-sliders-h' ); ?>
 					</div>
 
 					<!-- Sidebar (Right 4 Cols) -->
@@ -1498,6 +1493,9 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 
 						<!-- Taxonomies & Tags -->
 						<?php $this->fed_show_category_tag_post_format( $post_type, $post_settings ); ?>
+
+						<!-- Sidebar Extra Fields -->
+						<?php $this->fed_render_cp_placed_fields_card( $sidebar_fields, __( 'Sidebar Fields', 'frontend-dashboard-custom-post' ), 'fas fa-columns' ); ?>
 					</div>
 				</div>
 			</form>
@@ -1842,6 +1840,28 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 								?>
 							</div>
 
+							<?php
+							$above_content_fields = array();
+							$below_content_fields = array();
+							$sidebar_fields       = array();
+							foreach ( $post_table as $item ) {
+								if ( $post->post_type !== $item['post_type'] ) {
+									continue;
+								}
+								$placement = function_exists( 'fed_get_post_field_placement' ) ? fed_get_post_field_placement( $item ) : 'below_content';
+								if ( 'above_content' === $placement ) {
+									$above_content_fields[] = $item;
+								} elseif ( 'sidebar' === $placement ) {
+									$sidebar_fields[] = $item;
+								} else {
+									$below_content_fields[] = $item;
+								}
+							}
+							?>
+
+							<!-- Above Content Extra Fields -->
+							<?php $this->fed_render_cp_placed_fields_card( $above_content_fields, __( 'Additional Fields', 'frontend-dashboard-custom-post' ), 'fas fa-sliders-h', $post->ID, $post_meta ); ?>
+
 							<!-- Post Content Card -->
 							<?php
 							if ( ! isset( $post_settings['dashboard']['post_content'] ) ) {
@@ -1858,41 +1878,8 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 							}
 							?>
 
-							<!-- Extra Fields Card -->
-							<?php
-							$custom_fields = array();
-							foreach ( $post_table as $item ) {
-								if ( $post->post_type === $item['post_type'] ) {
-									$custom_fields[] = $item;
-								}
-							}
-							if ( ! empty( $custom_fields ) ) {
-								?>
-								<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
-									<h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-										<i class="fas fa-sliders-h text-indigo-500"></i>
-										<span><?php esc_html_e( 'Additional Fields', 'frontend-dashboard-custom-post' ); ?></span>
-									</h4>
-									<div class="space-y-4">
-										<?php
-										foreach ( $custom_fields as $item ) {
-											$temp               = $item;
-											$temp['user_value'] = isset( $post_meta[ $item['input_meta'] ][0] ) ? $post_meta[ $item['input_meta'] ][0] : '';
-											?>
-											<div class="space-y-1.5">
-												<label class="block text-xs font-semibold text-slate-700">
-													<?php echo esc_html( $item['label_name'] ); ?>
-												</label>
-												<?php echo fed_get_input_details( $temp ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-											</div>
-											<?php
-										}
-										?>
-									</div>
-								</div>
-								<?php
-							}
-							?>
+							<!-- Below Content Extra Fields -->
+							<?php $this->fed_render_cp_placed_fields_card( $below_content_fields, __( 'Additional Fields', 'frontend-dashboard-custom-post' ), 'fas fa-sliders-h', $post->ID, $post_meta ); ?>
 						</div>
 
 						<!-- Sidebar (Right 4 Cols) -->
@@ -1984,6 +1971,9 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 
 							<!-- Taxonomies & Tags -->
 							<?php $this->fed_show_category_tag_post_format( $post, $post_settings ); ?>
+
+							<!-- Sidebar Extra Fields -->
+							<?php $this->fed_render_cp_placed_fields_card( $sidebar_fields, __( 'Sidebar Fields', 'frontend-dashboard-custom-post' ), 'fas fa-columns', $post->ID, $post_meta ); ?>
 						</div>
 					</div>
 				</form>
@@ -1992,6 +1982,53 @@ if ( ! class_exists( 'Fed_Cp_Menu' ) ) {
 				echo '<h2>' . esc_html__( 'Unauthorised Access', 'frontend-dashboard-custom-post' ) . '</h2>';
 			}
 
+		}
+
+		/**
+		 * Render a card of placed custom post fields (Above Content, Below Content, or Sidebar).
+		 *
+		 * @param array  $fields    Field definitions to render.
+		 * @param string $title     Card heading.
+		 * @param string $icon      FontAwesome icon class.
+		 * @param int    $post_id   Post ID (0 for new post).
+		 * @param array  $post_meta Post meta array.
+		 */
+		private function fed_render_cp_placed_fields_card( $fields, $title, $icon = 'fas fa-sliders-h', $post_id = 0, $post_meta = array() ) {
+			if ( empty( $fields ) ) {
+				return;
+			}
+			?>
+			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
+				<h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
+					<i class="<?php echo esc_attr( $icon ); ?> text-indigo-500"></i>
+					<span><?php echo esc_html( $title ); ?></span>
+				</h4>
+				<div class="space-y-4">
+					<?php
+					foreach ( $fields as $item ) {
+						$temp = $item;
+						if ( $post_id > 0 ) {
+							$temp['user_value'] = isset( $post_meta[ $item['input_meta'] ][0] ) ? $post_meta[ $item['input_meta'] ][0] : '';
+						}
+						if ( function_exists( 'fed_prepare_post_field_for_render' ) ) {
+							$temp = fed_prepare_post_field_for_render( $temp, $post_id );
+						}
+						?>
+						<div class="space-y-1.5">
+							<label class="block text-xs font-semibold text-slate-700">
+								<?php echo esc_html( $item['label_name'] ); ?>
+							</label>
+							<?php echo fed_get_input_details( $temp ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php if ( ! empty( $item['tooltip_body'] ) ) : ?>
+								<p class="text-[11px] text-slate-400 m-0"><?php echo esc_html( $item['tooltip_body'] ); ?></p>
+							<?php endif; ?>
+						</div>
+						<?php
+					}
+					?>
+				</div>
+			</div>
+			<?php
 		}
 	}
 
